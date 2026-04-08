@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyRoute | Premium Route Planner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/globe.gl"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-backdrop"></div>
+
+    <header class="topbar">
+        <div class="brand-block">
+            <div class="brand-mark">SR</div>
+            <div>
+                <p class="eyebrow">Global airline graph experience</p>
+                <h1>SkyRoute</h1>
+            </div>
+        </div>
+
+        <div class="topbar-stats">
+            <div class="stat-pill">
+                <span class="stat-label">Cities</span>
+                <span class="stat-value" id="stat-cities">0</span>
+            </div>
+            <div class="stat-pill">
+                <span class="stat-label">Flights</span>
+                <span class="stat-value" id="stat-flights">0</span>
+            </div>
+            <div class="stat-pill">
+                <span class="stat-label">Bookings</span>
+                <span class="stat-value" id="stat-bookings">0</span>
+            </div>
+        </div>
+
+        <div class="topbar-actions">
+            <button class="icon-btn" id="open-bookings" type="button">Bookings</button>
+            <button class="icon-btn" id="open-admin" type="button">Manage</button>
+        </div>
+    </header>
+
+    <main class="app-shell">
+        <section class="hero-panel">
+            <div class="hero-copy glass-panel">
+                <p class="eyebrow">Interactive route exploration</p>
+                <h2>Explore premium global routes on a live 3D network.</h2>
+                <p class="hero-text">
+                    Compare the cheapest, shortest-distance, and fastest paths across a believable airline network,
+                    then book directly from the route you choose.
+                </p>
+                <div class="hero-metrics">
+                    <div>
+                        <span class="metric-label">Core engine</span>
+                        <strong>Graph + Dijkstra</strong>
+                    </div>
+                    <div>
+                        <span class="metric-label">Visualization</span>
+                        <strong>Interactive globe</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="globe-stage glass-panel">
+                <div id="globe-container"></div>
+                <div class="globe-chrome">
+                    <span class="legend-chip"><span class="legend-dot airport-dot"></span> Airports</span>
+                    <span class="legend-chip"><span class="legend-dot route-dot"></span> Network routes</span>
+                    <span class="legend-chip"><span class="legend-dot active-dot"></span> Selected itinerary</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="search-dock glass-panel">
+            <div class="search-fields">
+                <div class="field">
+                    <label for="search-from">Origin</label>
+                    <select id="search-from"></select>
+                </div>
+                <div class="field">
+                    <label for="search-to">Destination</label>
+                    <select id="search-to"></select>
+                </div>
+                <div class="field grow">
+                    <label>Priority mode</label>
+                    <div class="mode-toggle" id="mode-toggle">
+                        <button class="mode-btn active" data-mode="CHEAPEST" type="button">Cheapest</button>
+                        <button class="mode-btn" data-mode="SHORTEST_DISTANCE" type="button">Shortest</button>
+                        <button class="mode-btn" data-mode="FASTEST" type="button">Fastest</button>
+                    </div>
+                </div>
+                <button class="primary-btn" id="btn-search" type="button">Search Routes</button>
+            </div>
+            <p class="search-hint" id="search-hint">Choose two real airports to compare route options.</p>
+        </section>
+
+        <section class="results-shell glass-panel">
+            <div class="results-head">
+                <div>
+                    <p class="eyebrow">Route comparison</p>
+                    <h3 id="results-title">Search to compare three optimization paths.</h3>
+                </div>
+                <div class="selected-mode-badge" id="selected-mode-badge">Primary mode: Cheapest</div>
+            </div>
+
+            <div class="comparison-grid" id="comparison-grid">
+                <div class="empty-state">
+                    <h4>Your route options will appear here.</h4>
+                    <p>SkyRoute will compare cost, duration, distance, stops, and seat availability in one place.</p>
+                </div>
+            </div>
+
+            <div class="detail-shell" id="detail-shell">
+                <div class="detail-empty">
+                    <h4>Select a route option to inspect the full journey.</h4>
+                    <p>Each itinerary includes stops, per-leg breakdown, total metrics, availability, and booking.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div class="modal hidden" id="bookings-modal">
+        <div class="modal-backdrop" data-close-modal="bookings-modal"></div>
+        <section class="modal-panel glass-panel">
+            <div class="modal-header">
+                <div>
+                    <p class="eyebrow">Reservation ledger</p>
+                    <h3>My bookings</h3>
+                </div>
+                <button class="icon-btn subtle" data-close-modal="bookings-modal" type="button">Close</button>
+            </div>
+            <div class="booking-list" id="bookings-list">
+                <p class="muted-copy">No bookings yet.</p>
+            </div>
+        </section>
+    </div>
+
+    <div class="modal hidden" id="admin-modal">
+        <div class="modal-backdrop" data-close-modal="admin-modal"></div>
+        <section class="modal-panel glass-panel admin-panel">
+            <div class="modal-header">
+                <div>
+                    <p class="eyebrow">Control center</p>
+                    <h3>Network management</h3>
+                </div>
+                <button class="icon-btn subtle" data-close-modal="admin-modal" type="button">Close</button>
+            </div>
+
+            <div class="admin-grid">
+                <div class="admin-card">
+                    <h4>Add city</h4>
+                    <div class="field">
+                        <label for="admin-city-name">City / airport name</label>
+                        <input id="admin-city-name" type="text" placeholder="Example: Madrid Barajas">
+                    </div>
+                    <button class="secondary-btn" id="btn-add-city" type="button">Add City</button>
+                </div>
+
+                <div class="admin-card">
+                    <h4>Add flight</h4>
+                    <div class="field">
+                        <label for="admin-fid">Flight ID</label>
+                        <input id="admin-fid" type="text" placeholder="Example: SR900">
+                    </div>
+                    <div class="split-fields">
+                        <div class="field">
+                            <label for="admin-f-from">From</label>
+                            <select id="admin-f-from"></select>
+                        </div>
+                        <div class="field">
+                            <label for="admin-f-to">To</label>
+                            <select id="admin-f-to"></select>
+                        </div>
+                    </div>
+                    <div class="split-fields">
+                        <div class="field">
+                            <label for="admin-f-cost">Cost</label>
+                            <input id="admin-f-cost" type="number" placeholder="420">
+                        </div>
+                        <div class="field">
+                            <label for="admin-f-dist">Distance</label>
+                            <input id="admin-f-dist" type="number" placeholder="2900">
+                        </div>
+                    </div>
+                    <div class="split-fields">
+                        <div class="field">
+                            <label for="admin-f-dur">Duration</label>
+                            <input id="admin-f-dur" type="number" step="0.1" placeholder="4.5">
+                        </div>
+                        <div class="field">
+                            <label for="admin-f-seats">Seats</label>
+                            <input id="admin-f-seats" type="number" placeholder="24">
+                        </div>
+                    </div>
+                    <button class="secondary-btn" id="btn-add-flight" type="button">Add Flight</button>
+                </div>
+
+                <div class="admin-card">
+                    <h4>Remove flight</h4>
+                    <div class="field">
+                        <label for="admin-rm-fid">Flight ID</label>
+                        <input id="admin-rm-fid" type="text" placeholder="Example: SR900">
+                    </div>
+                    <button class="danger-btn" id="btn-rm-flight" type="button">Remove Flight</button>
+                </div>
+
+                <div class="admin-card">
+                    <h4>Benchmark</h4>
+                    <p class="muted-copy">Run the data-structures benchmark without leaving the presentation flow.</p>
+                    <button class="secondary-btn" id="btn-benchmark" type="button">Run Benchmark</button>
+                    <div id="benchmark-result"></div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="modal hidden" id="confirmation-modal">
+        <div class="modal-backdrop" data-close-modal="confirmation-modal"></div>
+        <section class="modal-panel confirmation-panel glass-panel">
+            <div class="ticket-head">
+                <p class="eyebrow">Reservation confirmed</p>
+                <h3>Your itinerary is locked in.</h3>
+            </div>
+            <div id="confirmation-content"></div>
+            <button class="primary-btn" data-close-modal="confirmation-modal" type="button">Done</button>
+        </section>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
